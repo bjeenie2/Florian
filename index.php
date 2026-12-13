@@ -1,0 +1,123 @@
+<?php
+declare(strict_types=1);
+ini_set('display_errors','0');
+header('Cache-Control: no-store');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+const BASE='https://games.floriandesmet.be/index.php';
+const COOKIE='fg_remember';
+session_set_cookie_params(['lifetime'=>0,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);
+ini_set('session.use_strict_mode','1');session_start();
+function e($s){return htmlspecialchars((string)$s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
+function token(){return bin2hex(random_bytes(32));}
+function digest($s){return hash('sha256',$s);}
+function go($p=''){header('Location: '.BASE.$p, true,303);exit;}
+function cookie($v,$t){setcookie(COOKIE,$v,['expires'=>$t,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']);}
+function q($sql,$args=[]){global $db;$s=$db->prepare($sql);$s->execute($args);return $s;}
+function row($sql,$args=[]){return q($sql,$args)->fetch(PDO::FETCH_ASSOC)?:null;}
+function mailLink($email,$subject,$url){return @mail($email,$subject,"Open deze persoonlijke link:\n".$url."\nDeel deze link niet met anderen.",'From: Florian Games <no-reply@floriandesmet.be>');}
+function fail($s){throw new RuntimeException($s);}
+function email($s){$s=strtolower(trim($s));if(!filter_var($s,FILTER_VALIDATE_EMAIL)||strlen($s)>254)fail('Ongeldig e-mailadres.');return $s;}
+function password($s){if(strlen($s)<12||strlen($s)>72)fail('Gebruik 12 tot 72 tekens voor je wachtwoord.');return password_hash($s,PASSWORD_DEFAULT);}
+function role($s){if(!in_array($s,['member','beta','admin'],true))fail('Ongeldige rol.');return $s;}
+function login($u,$remember=false){session_regenerate_id(true);$_SESSION['uid']=$u['id'];$_SESSION['version']=$u['version'];if($remember){$t=token();q('INSERT INTO remember VALUES(?,?,?)',[digest($t),$u['id'],time()+2592000]);cookie($t,time()+2592000);}}
+function revoke($id){q('DELETE FROM remember WHERE uid=?',[$id]);q('UPDATE users SET version=version+1 WHERE id=?',[$id]);}
+function rate($key,$max=8){$k=digest($key);$now=time();q('DELETE FROM limits WHERE until_time<?',[$now]);q('INSERT INTO limits VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET hits=hits+1',[$k,$now+900]);if((int)row('SELECT hits FROM limits WHERE k=?',[$k])['hits']>$max)fail('Te veel pogingen. Probeer over 15 minuten opnieuw.');}
+function issue($kind,$email,$role='member',$uid=null){$t=token();q('INSERT INTO links VALUES(?,?,?,?,?,?)',[digest($t),$kind,$email,$role,$uid,time()+($kind==='reset'?3600:604800)]);return BASE.'?page='.$kind.'&token='.$t;}
+try{
+$root=realpath($_SERVER['DOCUMENT_ROOT']??__DIR__);
+$dir=dirname($root).'/.florian-games-private';
+if(!is_dir($dir)&&!mkdir($dir,0700,true))throw new Exception('storage');
+if(!is_writable($dir))throw new Exception('storage');
+$db=new PDO('sqlite:'.$dir.'/portal.sqlite',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+$db->exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE NOT NULL,name TEXT NOT NULL,pass TEXT NOT NULL,role TEXT NOT NULL,active INTEGER DEFAULT 1,version INTEGER DEFAULT 1);
+CREATE TABLE IF NOT EXISTS remember(hash TEXT PRIMARY KEY,uid INTEGER REFERENCES users(id) ON DELETE CASCADE,expires INTEGER);
+CREATE TABLE IF NOT EXISTS links(hash TEXT PRIMARY KEY,kind TEXT,email TEXT,role TEXT,uid INTEGER,expires INTEGER);
+CREATE TABLE IF NOT EXISTS limits(k TEXT PRIMARY KEY,hits INTEGER,until_time INTEGER);
+CREATE TABLE IF NOT EXISTS games(id INTEGER PRIMARY KEY,title TEXT NOT NULL,description TEXT NOT NULL,filename TEXT NOT NULL,visibility TEXT NOT NULL);');
+}catch(Throwable $ex){http_response_code(503);exit('Portalconfiguratie vereist. Controleer PHP PDO SQLite en de schrijfbare privemap buiten de documentroot.');}
+$_SESSION['csrf']??=token();
+$u=null;$msg='';$error='';$link='';
+if(isset($_SESSION['uid'])){$u=row('SELECT * FROM users WHERE id=? AND active=1 AND version=?',[$_SESSION['uid'],$_SESSION['version']??0]);if(!$u){unset($_SESSION['uid'],$_SESSION['version']);}}
+if(!$u&&!empty($_COOKIE[COOKIE])){$u=row('SELECT users.* FROM remember JOIN users ON users.id=remember.uid WHERE hash=? AND expires>? AND active=1',[digest($_COOKIE[COOKIE]),time()]);if($u){q('DELETE FROM remember WHERE hash=?',[digest($_COOKIE[COOKIE])]);login($u,true);}else cookie('',1);}
+$admin=$u&&$u['role']==='admin';
+$page=$_GET['page']??($u?'home':'login');
+$empty=!row('SELECT id FROM users LIMIT 1');
+if($page==='play'){
+ if(!$u){http_response_code(403);exit('Log eerst in.');}
+ $g=row('SELECT * FROM games WHERE id=?',[(int)($_GET['id']??0)]);
+ if(!$g||($g['visibility']==='beta'&&!in_array($u['role'],['admin','beta'],true))||($g['visibility']==='draft'&&!$admin)){http_response_code(404);exit('Game niet beschikbaar.');}
+ $base=realpath($dir.'/games');$file=$base?realpath($base.'/'.$g['filename']):false;
+ if(!$file||!str_starts_with($file,$base.DIRECTORY_SEPARATOR)||!is_file($file)){http_response_code(404);exit('Gamebestand ontbreekt.');}
+ header("Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; connect-src 'none'; form-action 'none'");
+ header('Content-Type: text/html; charset=utf-8');readfile($file);exit;
+}
+if($_SERVER['REQUEST_METHOD']==='POST'){
+ try{
+ if(!hash_equals($_SESSION['csrf'],(string)($_POST['csrf']??'')))fail('Formulier verlopen. Vernieuw de pagina.');
+ $a=$_POST['action']??'';$ip=$_SERVER['REMOTE_ADDR']??'unknown';
+ if($a==='setup'){
+  rate('setup:'.$ip);$secret=@file_get_contents($dir.'/setup.key');
+  if(!$empty||!$secret||strlen(trim($secret))<32||!hash_equals(trim($secret),(string)($_POST['key']??'')))fail('Ongeldige installatiecode.');
+  $em=email($_POST['email']);$pw=password($_POST['password']);$name=trim($_POST['name'])?:'Admin';
+  $db->exec('BEGIN IMMEDIATE');
+  try{if(row('SELECT id FROM users LIMIT 1'))fail('Al ingesteld.');q('INSERT INTO users(email,name,pass,role) VALUES(?,?,?,?)',[$em,$name,$pw,'admin']);$db->exec('COMMIT');}catch(Throwable $x){$db->exec('ROLLBACK');throw $x;}
+  @unlink($dir.'/setup.key');login(row('SELECT * FROM users WHERE email=?',[$em]));go();
+ }elseif($a==='login'){
+  rate('login:'.$ip,15);$em=email($_POST['email']);rate('login:'.$em);
+  $user=row('SELECT * FROM users WHERE email=? AND active=1',[$em]);
+  if(!$user||!password_verify($_POST['password']??'',$user['pass']))fail('E-mailadres of wachtwoord onjuist.');
+  login($user,isset($_POST['remember']));go();
+ }elseif($a==='logout'){
+  if(!empty($_COOKIE[COOKIE]))q('DELETE FROM remember WHERE hash=?',[digest($_COOKIE[COOKIE])]);cookie('',1);$_SESSION=[];session_destroy();go();
+ }elseif($a==='forgot'){
+  rate('forgot:'.$ip,5);$em=email($_POST['email']);$user=row('SELECT * FROM users WHERE email=? AND active=1',[$em]);
+  if($user){q('DELETE FROM links WHERE kind=? AND uid=?',['reset',$user['id']]);$url=issue('reset',$em,'member',$user['id']);mailLink($em,'Florian Games wachtwoordherstel',$url);}
+  $msg='Als dit account bestaat, ontvang je een herstellink.';
+ }elseif($a==='invite'||$a==='reset'){
+  rate('redeem:'.$ip,15);$h=digest($_POST['token']??'');$pw=password($_POST['password']??'');
+  $db->exec('BEGIN IMMEDIATE');
+  try{$l=row('SELECT * FROM links WHERE hash=? AND kind=? AND expires>?',[$h,$a,time()]);if(!$l)fail('Deze link is ongeldig of verlopen.');
+  if($a==='invite'){if(row('SELECT id FROM users WHERE email=?',[$l['email']]))fail('Dit account bestaat al.');$name=trim($_POST['name']??'');if(!$name||strlen($name)>100)fail('Vul een geldige naam in.');q('INSERT INTO users(email,name,pass,role) VALUES(?,?,?,?)',[$l['email'],$name,$pw,$l['role']]);}
+  else{$target=row('SELECT id FROM users WHERE id=? AND email=? AND active=1',[$l['uid'],$l['email']]);if(!$target)fail('Account niet beschikbaar.');q('UPDATE users SET pass=? WHERE id=?',[$pw,$l['uid']]);revoke($l['uid']);q('DELETE FROM links WHERE kind=? AND uid=?',['reset',$l['uid']]);}
+  q('DELETE FROM links WHERE hash=?',[$h]);$db->exec('COMMIT');}catch(Throwable $x){$db->exec('ROLLBACK');throw $x;}go('?page=login&done=1');
+ }elseif($a==='change'&&$u){
+  if(!password_verify($_POST['current']??'',$u['pass']))fail('Huidig wachtwoord onjuist.');q('UPDATE users SET pass=? WHERE id=?',[password($_POST['password']),$u['id']]);revoke($u['id']);cookie('',1);login(row('SELECT * FROM users WHERE id=?',[$u['id']]));$msg='Wachtwoord gewijzigd.';
+ }elseif($admin){
+  if($a==='newinvite'){
+   $em=email($_POST['email']);$r=role($_POST['role']);if(row('SELECT id FROM users WHERE email=?',[$em]))fail('Gebruiker bestaat al.');
+   q('DELETE FROM links WHERE kind=? AND email=?',['invite',$em]);$link=issue('invite',$em,$r);
+   $msg=isset($_POST['send'])?(mailLink($em,'Uitnodiging Florian Games',$link)?'Uitnodiging aangeboden aan mailserver.':'Mail verzenden mislukt; kopieer de link.'):'Uitnodigingslink aangemaakt.';
+  }elseif($a==='edit'){
+   $id=(int)$_POST['id'];$target=row('SELECT * FROM users WHERE id=?',[$id]);if(!$target)fail('Gebruiker ontbreekt.');
+   $r=role($_POST['role']);$active=isset($_POST['active'])?1:0;$em=email($_POST['email']);$name=trim($_POST['name']);if(!$name||strlen($name)>100)fail('Ongeldige naam.');
+   if($id===$u['id']&&($r!=='admin'||!$active))fail('Je eigen beheerrechten moeten actief blijven.');
+   q('UPDATE users SET name=?,email=?,role=?,active=? WHERE id=?',[$name,$em,$r,$active,$id]);revoke($id);q('DELETE FROM links WHERE uid=?',[$id]);if($id===$u['id'])login(row('SELECT * FROM users WHERE id=?',[$id]));$msg='Gebruiker gewijzigd.';
+  }elseif($a==='cancelinvite'){q('DELETE FROM links WHERE hash=? AND kind=?',[$_POST['hash'],'invite']);$msg='Uitnodiging ingetrokken.';
+  }elseif($a==='game'){
+   $title=trim($_POST['title']);$desc=trim($_POST['description']);$filename=trim($_POST['filename']);$vis=$_POST['visibility'];
+   if(!$title||strlen($title)>120||strlen($desc)>1000||!preg_match('/^[a-zA-Z0-9_-]+\.html$/D',$filename)||!in_array($vis,['member','beta','draft'],true))fail('Ongeldige gamegegevens.');
+   $id=(int)($_POST['id']??0);if($id)q('UPDATE games SET title=?,description=?,filename=?,visibility=? WHERE id=?',[$title,$desc,$filename,$vis,$id]);else q('INSERT INTO games(title,description,filename,visibility) VALUES(?,?,?,?)',[$title,$desc,$filename,$vis]);$msg='Game opgeslagen.';
+  }elseif($a==='deletegame'){q('DELETE FROM games WHERE id=?',[(int)$_POST['id']]);$msg='Game verwijderd uit de bibliotheek.';}else fail('Onbekende actie.');
+ }else fail('Geen toegang.');
+ }catch(PDOException $x){$error='Opslaan mislukt. Controleer of het e-mailadres al bestaat.';}catch(RuntimeException $x){$error=$x->getMessage();}catch(Throwable $x){$error='Er ging iets mis. Probeer opnieuw.';}
+}
+function form($a){echo '<form method="post"><input type="hidden" name="csrf" value="'.e($_SESSION['csrf']).'"><input type="hidden" name="action" value="'.e($a).'">';}
+function field($name,$label,$type='text',$value=''){echo '<label>'.e($label).'<input required type="'.e($type).'" name="'.e($name).'" value="'.e($value).'"></label>';}
+function roles($v='member'){echo '<label>Rol<select name="role">';foreach(['member'=>'Vriend','beta'=>'Bèta-tester','admin'=>'Beheerder'] as $k=>$label)echo '<option value="'.$k.'"'.($v===$k?' selected':'').'>'.$label.'</option>';echo '</select></label>';}
+function vis($v='draft'){echo '<label>Zichtbaarheid<select name="visibility">';foreach(['draft'=>'Concept','beta'=>'Bèta','member'=>'Alle vrienden'] as $k=>$label)echo '<option value="'.$k.'"'.($v===$k?' selected':'').'>'.$label.'</option>';echo '</select></label>';}
+?><!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Florian Games</title><style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#352350,transparent 55%),#101225;color:#f5f6ff;font:16px/1.5 system-ui,sans-serif;min-height:100vh}a{color:#51e6ff}header{border-bottom:1px solid #ffffff20}nav,main{max-width:1120px;margin:auto;padding:20px 24px}nav{display:flex;align-items:center;gap:18px;flex-wrap:wrap}nav a{text-decoration:none}.brand{font-weight:900;font-size:25px;letter-spacing:-.05em;color:white;margin-right:auto}.brand span,.tag{color:#51e6ff}.tag{font-size:12px;letter-spacing:.13em;font-weight:800}h1{font-size:clamp(34px,6vw,65px);letter-spacing:-.05em;line-height:1.1}h2{margin-top:0}p{color:#a9afca}.panel{background:#191c35;border:1px solid #ffffff20;padding:24px;border-radius:16px;margin:18px 0}.narrow{max-width:480px;margin:40px auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}label{display:block;margin:10px 0;color:#d9dcf1}input:not([type=checkbox]),select,textarea{width:100%;padding:12px;border:1px solid #555b80;background:#101225;color:white;border-radius:8px;font:inherit}button,.button{display:inline-block;background:#51e6ff;color:#101225;font:inherit;font-weight:800;padding:10px 18px;border:0;border-radius:8px;text-decoration:none;cursor:pointer;margin:8px 0}.secondary{background:#343957;color:white}.error{color:#ffb4b4}.notice{color:#b4ffd8}nav form{margin:0}nav button{margin:0}code{overflow-wrap:anywhere}footer{padding:24px;text-align:center;color:#a9afca}a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #a98bff;outline-offset:3px}
+</style></head><body><header><nav><a class="brand" href="index.php">FLORIAN<span>GAMES.</span></a><?php if($u):?><a href="?page=home">Games</a><a href="?page=account">Account</a><?php if($admin):?><a href="?page=admin">Beheer</a><?php endif;form('logout');?><button class="secondary">Uitloggen</button></form><?php endif;?></nav></header><main>
+<?php if($error):?><p class="panel error" role="alert"><?=e($error)?></p><?php endif;if($msg):?><p class="panel notice" role="status"><?=e($msg)?></p><?php endif;if($link):?><div class="panel"><label>Persoonlijke uitnodigingslink<input readonly value="<?=e($link)?>"></label></div><?php endif;
+if(!$u):
+ if($page==='setup'&&$empty):?><section class="panel narrow"><h2>Beheerder activeren</h2><?php form('setup');field('key','Installatiecode','password');field('name','Naam');field('email','E-mailadres','email');field('password','Wachtwoord (min. 12 tekens)','password');?><button>Activeren</button></form></section>
+ <?php elseif(in_array($page,['invite','reset'],true)):?><section class="panel narrow"><h2><?=$page==='invite'?'Welkom bij Florian Games':'Nieuw wachtwoord'?></h2><?php form($page);?><input type="hidden" name="token" value="<?=e($_GET['token']??$_POST['token']??'')?>"><?php if($page==='invite')field('name','Naam');field('password','Wachtwoord (min. 12 tekens)','password');?><button>Opslaan</button></form></section>
+ <?php elseif($page==='forgot'):?><section class="panel narrow"><h2>Wachtwoord vergeten?</h2><?php form('forgot');field('email','E-mailadres','email');?><button>Stuur herstellink</button></form><a href="?page=login">Terug naar inloggen</a></section>
+ <?php else:?><section class="panel narrow"><div class="tag">PRIVATE GAME CLUB</div><h1>Ready to play?</h1><p>Alleen uitgenodigde vrienden kunnen inloggen.</p><?php if(isset($_GET['done'])):?><p class="notice">Gelukt! Je kunt nu inloggen.</p><?php endif;form('login');field('email','E-mailadres','email');field('password','Wachtwoord','password');?><label><input type="checkbox" name="remember"> Onthoud mij 30 dagen</label><button>Inloggen →</button></form><a href="?page=forgot">Wachtwoord vergeten?</a></section><?php endif;
+elseif($page==='admin'&&$admin):?><div class="tag">ADMIN CONTROL</div><h1>Beheer</h1><section class="panel"><h2>Vriend uitnodigen / account aanmaken</h2><?php form('newinvite');field('email','E-mailadres','email');roles();?><label><input type="checkbox" name="send"> Verstuur uitnodiging per e-mail</label><button>Maak uitnodiging</button></form><p>De link is eenmalig bruikbaar gedurende zeven dagen.</p></section><h2>Gebruikers</h2><div class="grid"><?php foreach(q('SELECT * FROM users ORDER BY name')->fetchAll(PDO::FETCH_ASSOC) as $v):?><section class="panel"><?php form('edit');?><input type="hidden" name="id" value="<?=e($v['id'])?>"><?php field('name','Naam','text',$v['name']);field('email','E-mailadres','email',$v['email']);roles($v['role']);?><label><input type="checkbox" name="active" <?=$v['active']?'checked':''?>> Actief</label><button>Wijzigingen opslaan</button></form></section><?php endforeach;?></div><h2>Open uitnodigingen</h2><?php foreach(q('SELECT * FROM links WHERE kind=? AND expires>?',['invite',time()])->fetchAll(PDO::FETCH_ASSOC) as $v):?><div class="panel"><?=e($v['email'])?> · <?=e($v['role'])?><?php form('cancelinvite');?><input type="hidden" name="hash" value="<?=e($v['hash'])?>"><button class="secondary">Intrekken</button></form></div><?php endforeach;?><h2>Games beheren</h2><p>Plaats zelfstandige HTML-games in de private gamesmap buiten de webroot. Bèta-games zijn enkel toegankelijk voor testers en beheerders.</p><?php $games=q('SELECT * FROM games ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);$games[]=['id'=>0,'title'=>'','description'=>'','filename'=>'','visibility'=>'draft'];foreach($games as $g):?><section class="panel"><h2><?=$g['id']?'Game wijzigen':'Game toevoegen'?></h2><?php form('game');?><input type="hidden" name="id" value="<?=e($g['id'])?>"><?php field('title','Titel','text',$g['title']);field('description','Beschrijving','text',$g['description']);field('filename','HTML-bestandsnaam','text',$g['filename']);vis($g['visibility']);?><button>Opslaan</button></form><?php if($g['id']):form('deletegame');?><input type="hidden" name="id" value="<?=e($g['id'])?>"><button class="secondary">Verwijderen</button></form><?php endif;?></section><?php endforeach;
+elseif($page==='account'):?><section class="panel narrow"><h2>Mijn account</h2><p><?=e($u['name'])?> · <?=e($u['email'])?></p><?php form('change');field('current','Huidig wachtwoord','password');field('password','Nieuw wachtwoord (min. 12 tekens)','password');?><button>Wachtwoord wijzigen</button></form></section>
+<?php else:?><div class="tag">LEVEL 01 / WELKOM</div><h1>Ready to play, <?=e($u['name'])?>?</h1><p><?=in_array($u['role'],['beta','admin'],true)?'Je hebt toegang tot de nieuwste bèta-games.':'Ontdek de games die klaar zijn om te spelen.'?></p><h2>Mijn games</h2><div class="grid"><?php $games=q("SELECT * FROM games WHERE visibility='member' OR (visibility='beta' AND ? IN ('admin','beta')) OR (visibility='draft' AND ?='admin') ORDER BY id",[$u['role'],$u['role']])->fetchAll(PDO::FETCH_ASSOC);foreach($games as $g):?><article class="panel"><div class="tag"><?=e(strtoupper($g['visibility']))?></div><h2><?=e($g['title'])?></h2><p><?=e($g['description'])?></p><a class="button" href="?page=play&amp;id=<?=e($g['id'])?>">Speel →</a></article><?php endforeach;if(!$games):?><article class="panel"><div class="tag">BINNENKORT</div><h2>Game #01</h2><p>Het eerste avontuur is onderweg.</p></article><?php endif;?></div><?php endif;?></main><footer>© Florian Games · Private game club.</footer></body></html>

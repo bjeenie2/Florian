@@ -9,15 +9,15 @@
 <div id="panel"><div id="card"><h1>🌄 Sprongavontuur</h1><p>Ren, spring over hindernissen, verzamel de kristallen en vind de uitgang. Elk level wordt een beetje moeilijker!</p><p><b>Besturing:</b> A/D of pijltjes om te lopen, spatie of ↑ om te springen.</p><button id="start">START SPEL</button></div></div>
 <script>
 (()=>{const c=document.getElementById('game'),ctx=c.getContext('2d'),panel=document.getElementById('panel');
-let W=0,H=0,keys={},touch={},level=0,player,cam=0,gems=0,lives=3,world,active=false,won=false;
+let W=0,H=0,keys={},touch={},level=0,player,cam=0,gems=0,need=0,lives=3,world,active=false,won=false;
 const levels=[
 {length:2100,platforms:[[0,500,500],[580,450,330],[990,400,330],[1400,470,260],[1740,420,360]],spikes:[[390,480,55],[770,430,45],[1170,380,55],[1510,450,60],[1880,400,60]],crystals:[[220,440],[650,390],[1080,340],[1450,410],[1810,360]],goal:2010},
 {length:2450,platforms:[[0,500,360],[440,450,260],[790,390,260],[1130,450,260],[1480,380,250],[1830,440,260],[2180,390,270]],spikes:[[290,480,60],[590,430,55],[930,370,60],[1270,430,60],[1610,360,60],[1970,420,60]],crystals:[[160,440],[500,390],[850,330],[1190,390],[1540,320],[1900,380],[2260,330]],goal:2350},
 {length:2800,platforms:[[0,500,320],[400,440,230],[730,370,230],[1060,430,220],[1380,350,240],[1730,420,230],[2070,340,240],[2420,430,340]],spikes:[[250,480,60],[530,420,55],[850,350,60],[1160,410,60],[1490,330,60],[1840,400,60],[2200,320,60],[2550,410,60]],crystals:[[130,440],[460,380],[790,310],[1120,370],[1450,290],[1800,360],[2140,280],[2550,370]],goal:2660}
 ];
 function resize(){W=c.width=innerWidth*devicePixelRatio;H=c.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);W=innerWidth;H=innerHeight}addEventListener('resize',resize);resize();
-function loadLevel(){const l=levels[level];world=JSON.parse(JSON.stringify(l));gems=0;player={x:40,y:350,vx:0,vy:0,w:28,h:38,ground:false};cam=0;won=false;hud()}
-function hud(){document.getElementById('level').textContent='WERELD '+(level+1)+' / 3';document.getElementById('gems').textContent='💎 '+gems+' / '+world.crystals.length;document.getElementById('lives').textContent='❤️'.repeat(lives)}
+function loadLevel(){const l=levels[level];world=JSON.parse(JSON.stringify(l));gems=0;need=world.crystals.length;player={x:40,y:350,vx:0,vy:0,w:28,h:38,ground:false};cam=0;won=false;hud()}
+function hud(){document.getElementById('level').textContent='WERELD '+(level+1)+' / 3';document.getElementById('gems').textContent='💎 '+gems+' / '+need;document.getElementById('lives').textContent='❤️'.repeat(lives)}
 function start(){panel.style.display='none';active=true;loadLevel();requestAnimationFrame(loop)}
 document.getElementById('start').onclick=start;
 addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[k]=true;if([' ','arrowup','arrowleft','arrowright'].includes(k))e.preventDefault();if(!active&&k==='enter')start()});
@@ -37,7 +37,7 @@ if(p.y>H+100){die();return}
 for(const s of l.spikes){if(hit(p,{x:s[0],y:s[1],w:s[2],h:25})){die();return}}
 l.crystals=l.crystals.filter(g=>{if(hit(p,{x:g[0]-10,y:g[1]-10,w:20,h:20})){gems++;hud();return false}return true});
 cam=Math.max(0,Math.min(l.length-W,p.x-W*.36));
-if(p.x>l.goal&&gems>=l.crystals.length){if(level<2){level++;loadLevel()}else{active=false;panel.style.display='grid';document.getElementById('card').innerHTML='<h1>🏆 Gewonnen!</h1><p>Je hebt alle drie de werelden voltooid. Fantastisch gespeeld!</p><button id="again">SPEEL OPNIEUW</button>';document.getElementById('again').onclick=()=>{level=0;lives=3;start()}}}
+if(p.x>l.goal&&gems>=need){if(level<2){level++;loadLevel()}else{active=false;panel.style.display='grid';document.getElementById('card').innerHTML='<h1>🏆 Gewonnen!</h1><p>Je hebt alle drie de werelden voltooid. Fantastisch gespeeld!</p><button id="again">SPEEL OPNIEUW</button>';document.getElementById('again').onclick=()=>{level=0;lives=3;start()}}}
 }
 function draw(){let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#69b9ed');sky.addColorStop(1,'#e1f4ff');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
 ctx.save();ctx.translate(-cam,0);

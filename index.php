@@ -65,7 +65,7 @@ if($page==='play'){
   $base=realpath($dir.'/games');$file=$base?realpath($base.'/'.$g['filename']):false;
   if(!$file||!str_starts_with($file,$base.DIRECTORY_SEPARATOR)||!is_file($file)){http_response_code(404);exit('Gamebestand ontbreekt.');}
  }
- header("Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; connect-src 'none'; form-action 'none'");
+ header("Content-Security-Policy: sandbox allow-scripts allow-pointer-lock; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; connect-src 'none'; form-action 'none'");
  header('Content-Type: text/html; charset=utf-8');readfile($file);exit;
 }
 if($_SERVER['REQUEST_METHOD']==='POST'){

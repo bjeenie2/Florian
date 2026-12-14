@@ -9,7 +9,7 @@ onkeydown=e=>key(e,true);onkeyup=e=>key(e,false);
 function bind(id,k){let b=document.getElementById(id);b.onpointerdown=e=>{e.preventDefault();keys[k]=true};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=false}
 bind('left','arrowleft');bind('right','arrowright');bind('jump',' ');
 document.getElementById('restart').onclick=reset;
-function finish(win){if(ended)return;ended=true;let total=score+(win?500:Math.floor(p.x/10));info.textContent=(win?'🏆 Level gehaald! ':'💥 Oeps! ')+ 'Score: '+total+' punten';window.parent.postMessage({type:'florian-game-score',score:total},'*');}
+function finish(win){if(ended)return;ended=true;let total=score+(win?50:Math.floor(p.x/10));info.textContent=(win?'🏆 Level gehaald! ':'💥 Oeps! ')+ 'Score: '+total+' punten';window.parent.postMessage({type:'florian-game-score',score:total},'*');}
 function loop(){if(ended)return;frame++;ctx.fillStyle=cfg.bg;ctx.fillRect(0,0,850,460);
  // decorative stars
  for(let i=0;i<35;i++){let x=(i*137-camera*.18)%900;if(x<0)x+=900;ctx.fillStyle='#ffffff55';ctx.fillRect(x,(i*71)%300,3,3)}
@@ -17,8 +17,8 @@ function loop(){if(ended)return;frame++;ctx.fillStyle=cfg.bg;ctx.fillRect(0,0,85
  if((keys[' ']||keys.arrowup||keys.w)&&p.ground){p.vy=-12;p.ground=false}
  p.x=Math.max(0,p.x+p.vx);let oldY=p.y;p.vy=Math.min(13,p.vy+.58);p.y+=p.vy;p.ground=false;
  for(const q of platforms){if(p.x+p.w>q.x&&p.x<q.x+q.w&&oldY+p.h<=q.y&&p.y+p.h>=q.y&&p.vy>=0){p.y=q.y-p.h;p.vy=0;p.ground=true}}
- for(const coin of coins){if(!coin.got&&Math.hypot(p.x+14-coin.x,p.y+18-coin.y)<29){coin.got=true;score+=100}}
- if(shield>0)shield--;for(const pu of powerups){if(!pu.got&&Math.hypot(p.x+14-pu.x,p.y+18-pu.y)<34){pu.got=true;shield=600;score+=250;info.textContent='✨ STERKTE-SCHILD! Je bent 10 seconden beschermd!'}}for(const en of enemies){en.x+=en.v;if(en.x<en.min||en.x>en.max)en.v*=-1;en.y=(platforms.find(q=>en.x>=q.x&&en.x<q.x+q.w)?.y||390)-28;if(p.x<en.x+26&&p.x+p.w>en.x&&p.y<en.y+28&&p.y+p.h>en.y){if(p.vy>1&&p.y+p.h<en.y+18){p.y=en.y-p.h;p.vy=-9;score+=200;en.x=-10000}else if(shield>0){score+=100;en.x=-10000}else{finish(false);return}}}const boss={x:2160,y:350,w:62,h:40};if(bossHp>0&&p.x<boss.x+boss.w&&p.x+p.w>boss.x&&p.y<boss.y+boss.h&&p.y+p.h>boss.y){if(p.vy>1&&p.y+p.h<boss.y+20){bossHp--;p.vy=-10;score+=300}else if(shield>0){bossHp--;score+=300}else{finish(false);return}}
+ for(const coin of coins){if(!coin.got&&Math.hypot(p.x+14-coin.x,p.y+18-coin.y)<29){coin.got=true;score+=10}}
+ if(shield>0)shield--;for(const pu of powerups){if(!pu.got&&Math.hypot(p.x+14-pu.x,p.y+18-pu.y)<34){pu.got=true;shield=600;score+=25;info.textContent='✨ STERKTE-SCHILD! Je bent 10 seconden beschermd!'}}for(const en of enemies){en.x+=en.v;if(en.x<en.min||en.x>en.max)en.v*=-1;en.y=(platforms.find(q=>en.x>=q.x&&en.x<q.x+q.w)?.y||390)-28;if(p.x<en.x+26&&p.x+p.w>en.x&&p.y<en.y+28&&p.y+p.h>en.y){if(p.vy>1&&p.y+p.h<en.y+18){p.y=en.y-p.h;p.vy=-9;score+=20;en.x=-10000}else if(shield>0){score+=10;en.x=-10000}else{finish(false);return}}}const boss={x:2160,y:350,w:62,h:40};if(bossHp>0&&p.x<boss.x+boss.w&&p.x+p.w>boss.x&&p.y<boss.y+boss.h&&p.y+p.h>boss.y){if(p.vy>1&&p.y+p.h<boss.y+20){bossHp--;p.vy=-10;score+=30}else if(shield>0){bossHp--;score+=30}else{finish(false);return}}
  if(p.y>510){finish(false);return}
  if(p.x>2260){if(bossHp>0){p.x=2250;info.textContent='👹 Versla eerst de eindbaas! Spring op zijn hoofd (3 keer)!'}else{finish(true);return}}
  camera=Math.max(0,Math.min(1600,p.x-300));

@@ -1,9 +1,9 @@
 <!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pixel Quest</title><style>*{box-sizing:border-box}body{margin:0;background:#172554;color:#fff;font:16px system-ui;text-align:center;padding:14px}main{max-width:900px;margin:auto}h1{color:#facc15;margin:6px}p{color:#e2e8f0}canvas{width:100%;max-width:850px;background:#172554;border:3px solid #facc15;border-radius:14px;touch-action:none}.controls{display:flex;justify-content:center;gap:12px;margin:12px}.controls button,#restart{font-size:20px;padding:12px 24px;border:0;border-radius:12px;background:#facc15;font-weight:900}a{color:#facc15}</style><main><h1>Pixel Quest</h1><p>Spring door een kleurrijke pixelwereld, verzamel munten en versla de monsters.</p><canvas id="game" width="850" height="460"></canvas><p id="info">← → bewegen · Spatie / ↑ springen · Verzamel munten en bereik de vlag!</p><div class="controls"><button id="left">◀</button><button id="jump">⬆ SPRING</button><button id="right">▶</button></div><button id="restart">Opnieuw spelen</button><p><a href="../../">← Terug naar Florian Games</a></p></main><script>
 const cfg={"slug":"pixel-quest","title":"Pixel Quest","description":"Spring door een kleurrijke pixelwereld, verzamel munten en versla de monsters.","bg":"#172554","ground":"#16a34a","accent":"#facc15","platform":"#22c55e","enemy":"#ef4444","coins":[[180,320],[430,260],[700,320],[980,230],[1280,300],[1580,240],[1900,300]],"plats":[[0,390,350],[430,330,210],[700,390,280],[1050,300,220],[1370,360,260],[1710,300,250],[2050,390,350]]};
 const c=document.getElementById('game'),ctx=c.getContext('2d'),info=document.getElementById('info');
-let p,coins,enemies,camera,keys={},ended=false,score=0,frame=0;
+let p,coins,enemies,powerups,camera,keys={},ended=false,score=0,frame=0,shield=0,bossHp=3;
 const platforms=cfg.plats.map(a=>({x:a[0],y:a[1],w:a[2],h:18}));
-function reset(){p={x:45,y:300,vx:0,vy:0,w:28,h:38,ground:false};coins=cfg.coins.map(a=>({x:a[0],y:a[1],got:false}));enemies=[{x:560,y:0,min:500,max:650,v:1.5},{x:1150,y:0,min:1100,max:1320,v:2},{x:1800,y:0,min:1750,max:1940,v:1.8}];camera=0;ended=false;score=0;frame=0;info.textContent='Munten: 0 · Bereik de vlag!';requestAnimationFrame(loop)}
+function reset(){p={x:45,y:300,vx:0,vy:0,w:28,h:38,ground:false};coins=cfg.coins.map(a=>({x:a[0],y:a[1],got:false}));powerups=[{x:850,y:235,got:false},{x:1510,y:205,got:false}];shield=0;bossHp=3;enemies=[{x:560,y:0,min:500,max:650,v:1.5},{x:1150,y:0,min:1100,max:1320,v:2},{x:1800,y:0,min:1750,max:1940,v:1.8}];camera=0;ended=false;score=0;frame=0;info.textContent='Munten: 0 · ⭐ Pak power-ups, spring op monsters en versla de eindbaas!';requestAnimationFrame(loop)}
 function key(e,on){let k=e.key.toLowerCase();if([' ','arrowup','arrowleft','arrowright'].includes(k))e.preventDefault();keys[k]=on}
 onkeydown=e=>key(e,true);onkeyup=e=>key(e,false);
 function bind(id,k){let b=document.getElementById(id);b.onpointerdown=e=>{e.preventDefault();keys[k]=true};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=false}
@@ -18,21 +18,21 @@ function loop(){if(ended)return;frame++;ctx.fillStyle=cfg.bg;ctx.fillRect(0,0,85
  p.x=Math.max(0,p.x+p.vx);let oldY=p.y;p.vy=Math.min(13,p.vy+.58);p.y+=p.vy;p.ground=false;
  for(const q of platforms){if(p.x+p.w>q.x&&p.x<q.x+q.w&&oldY+p.h<=q.y&&p.y+p.h>=q.y&&p.vy>=0){p.y=q.y-p.h;p.vy=0;p.ground=true}}
  for(const coin of coins){if(!coin.got&&Math.hypot(p.x+14-coin.x,p.y+18-coin.y)<29){coin.got=true;score+=100}}
- for(const en of enemies){en.x+=en.v;if(en.x<en.min||en.x>en.max)en.v*=-1;en.y=(platforms.find(q=>en.x>=q.x&&en.x<q.x+q.w)?.y||390)-28;if(p.x<en.x+26&&p.x+p.w>en.x&&p.y<en.y+28&&p.y+p.h>en.y){finish(false);return}}
+ if(shield>0)shield--;for(const pu of powerups){if(!pu.got&&Math.hypot(p.x+14-pu.x,p.y+18-pu.y)<34){pu.got=true;shield=600;score+=250;info.textContent='✨ STERKTE-SCHILD! Je bent 10 seconden beschermd!'}}for(const en of enemies){en.x+=en.v;if(en.x<en.min||en.x>en.max)en.v*=-1;en.y=(platforms.find(q=>en.x>=q.x&&en.x<q.x+q.w)?.y||390)-28;if(p.x<en.x+26&&p.x+p.w>en.x&&p.y<en.y+28&&p.y+p.h>en.y){if(p.vy>1&&p.y+p.h<en.y+18){p.y=en.y-p.h;p.vy=-9;score+=200;en.x=-10000}else if(shield>0){score+=100;en.x=-10000}else{finish(false);return}}}const boss={x:2160,y:350,w:62,h:40};if(bossHp>0&&p.x<boss.x+boss.w&&p.x+p.w>boss.x&&p.y<boss.y+boss.h&&p.y+p.h>boss.y){if(p.vy>1&&p.y+p.h<boss.y+20){bossHp--;p.vy=-10;score+=300}else if(shield>0){bossHp--;score+=300}else{finish(false);return}}
  if(p.y>510){finish(false);return}
- if(p.x>2260){finish(true);return}
+ if(p.x>2260){if(bossHp>0){p.x=2250;info.textContent='👹 Versla eerst de eindbaas! Spring op zijn hoofd (3 keer)!'}else{finish(true);return}}
  camera=Math.max(0,Math.min(1600,p.x-300));
  ctx.save();ctx.translate(-camera,0);
  // ground and platforms
  ctx.fillStyle=cfg.ground;ctx.fillRect(0,408,2500,70);
  for(const q of platforms){ctx.fillStyle=cfg.platform;ctx.fillRect(q.x,q.y,q.w,q.h);ctx.fillStyle='#ffffff55';ctx.fillRect(q.x,q.y,q.w,4)}
- for(const coin of coins)if(!coin.got){ctx.fillStyle=cfg.accent;ctx.beginPath();ctx.arc(coin.x,coin.y,10+Math.sin(frame/8)*2,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.stroke()}
+ for(const coin of coins)if(!coin.got){ctx.fillStyle=cfg.accent;ctx.beginPath();ctx.arc(coin.x,coin.y,10+Math.sin(frame/8)*2,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.stroke()}for(const pu of powerups)if(!pu.got){ctx.fillStyle='#a78bfa';ctx.beginPath();ctx.arc(pu.x,pu.y,15+Math.sin(frame/6)*3,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.fillText('⚡',pu.x-9,pu.y+7)}if(bossHp>0){ctx.fillStyle='#7f1d1d';ctx.fillRect(2160,350,62,40);ctx.fillStyle='#fff';ctx.fillRect(2172,360,8,8);ctx.fillRect(2202,360,8,8);ctx.fillStyle='#facc15';ctx.fillRect(2160,342,62,5);ctx.fillRect(2160,342,62*bossHp/3,5)}
  for(const en of enemies){ctx.fillStyle=cfg.enemy;ctx.fillRect(en.x,en.y,27,28);ctx.fillStyle='#fff';ctx.fillRect(en.x+6,en.y+7,5,5);ctx.fillRect(en.x+17,en.y+7,5,5)}
  // finish flag
  ctx.fillStyle='#e2e8f0';ctx.fillRect(2320,260,6,148);ctx.fillStyle=cfg.accent;ctx.beginPath();ctx.moveTo(2326,260);ctx.lineTo(2380,280);ctx.lineTo(2326,300);ctx.fill();
  // player
- ctx.fillStyle='#f8fafc';ctx.fillRect(p.x,p.y,p.w,p.h);ctx.fillStyle=cfg.accent;ctx.fillRect(p.x+4,p.y+5,20,10);ctx.fillStyle='#0f172a';ctx.fillRect(p.x+8,p.y+8,4,4);ctx.fillRect(p.x+18,p.y+8,4,4);
- ctx.restore();ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.fillText('⭐ '+score,18,30);ctx.fillText('🏁 Vlag →',735,30);
+ if(shield>0){ctx.strokeStyle='#a78bfa';ctx.lineWidth=4;ctx.beginPath();ctx.arc(p.x+14,p.y+19,27,0,Math.PI*2);ctx.stroke()}ctx.fillStyle='#f8fafc';ctx.fillRect(p.x,p.y,p.w,p.h);ctx.fillStyle=cfg.accent;ctx.fillRect(p.x+4,p.y+5,20,10);ctx.fillStyle='#0f172a';ctx.fillRect(p.x+8,p.y+8,4,4);ctx.fillRect(p.x+18,p.y+8,4,4);
+ ctx.restore();ctx.fillStyle='#fff';ctx.font='bold 18px system-ui';ctx.fillText('⭐ '+score,18,30);ctx.fillText('👹 Baas: '+bossHp+'/3',680,30);
  requestAnimationFrame(loop)}
 reset();
 </script></html>

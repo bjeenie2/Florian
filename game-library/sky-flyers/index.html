@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Sky Flyers</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08152c;color:#fff;font-family:system-ui,sans-serif;display:flex;justify-content:center;min-height:100vh}.wrap{width:min(100%,760px);padding:14px}.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.top h1{margin:4px 0;color:#78e7ff}.stats{display:flex;gap:12px;font-weight:800}.panel{background:#122747;border:1px solid #31527c;border-radius:16px;padding:14px;margin:12px 0}.garage{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px}.plane{background:#1b365b;border:1px solid #41658c;border-radius:12px;padding:10px;text-align:center}.plane.selected{outline:3px solid #65e7ff}.plane .icon{font-size:35px}.plane button,button{background:#64e5ff;color:#07172b;border:0;border-radius:9px;padding:9px 13px;font-weight:900;cursor:pointer}.plane button{margin-top:7px;width:100%}button:disabled{opacity:.45;cursor:not-allowed}canvas{width:100%;height:auto;display:block;background:#8bd5ee;border-radius:16px;touch-action:none}.controls{display:flex;justify-content:center;gap:22px;margin:10px}.controls button{font-size:24px;min-width:85px}.hidden{display:none}.muted{color:#bbd1e8;font-size:14px}
+</style></head><body><main class="wrap">
+<div class="top"><h1>✈️ SKY FLYERS</h1><div class="stats"><span>🪙 <b id="coins">0</b></span><span>⭐ <b id="best">0</b></span></div></div>
+<section class="panel" id="garage"><h2>Kies je vliegtuig</h2><p class="muted">Vlieg door de lucht, ontwijk wolkenstormen en verzamel gouden munten. Koop nieuwe vliegtuigen met je verdiende munten!</p><div class="garage" id="planes"></div><button id="start">START VLUCHT 🚀</button></section>
+<canvas id="game" width="640" height="760"></canvas><div class="controls"><button id="left">⬅️</button><button id="right">➡️</button></div>
+<div class="panel"><b id="status">Klaar voor vertrek?</b><p class="muted">Besturing: ← → of A/D. Op mobiel kun je de knoppen gebruiken. Elke munt is 1 klassementspunt en 2 garage-munten.</p></div>
+<script>
+const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
+const fleet=[
+{name:'Trainer',icon:'🛩️',cost:0,speed:4,handling:1},
+{name:'Sky Hawk',icon:'✈️',cost:35,speed:4.5,handling:1.1},
+{name:'Jetstream',icon:'🛫',cost:75,speed:5,handling:1.2},
+{name:'Red Falcon',icon:'🛩️',cost:130,speed:5.2,handling:1.35},
+{name:'Thunder',icon:'🚀',cost:200,speed:5.7,handling:1.4},
+{name:'Frost Jet',icon:'🛸',cost:290,speed:6,handling:1.5},
+{name:'Golden Eagle',icon:'🛩️',cost:400,speed:6.4,handling:1.6},
+{name:'Galaxy X',icon:'🚀',cost:550,speed:6.8,handling:1.7},
+{name:'Phantom',icon:'🛸',cost:750,speed:7.2,handling:1.8},
+{name:'Legend One',icon:'✈️',cost:1000,speed:7.8,handling:2}
+];
+let coins=Number(localStorage.skyFlyerCoins||0),unlocked;try{unlocked=JSON.parse(localStorage.skyFlyerUnlocked||'[0]')}catch(e){unlocked=[0]}if(!Array.isArray(unlocked))unlocked=[0];unlocked=[...new Set([0,...unlocked.filter(n=>Number.isInteger(n)&&n>=0&&n<fleet.length)])];let selected=0,best=Number(localStorage.skyFlyerBest||0),running=false,score=0,frame=0,planeX=320,obstacles=[],money=[],keys={};
+function save(){try{localStorage.skyFlyerCoins=coins;localStorage.skyFlyerUnlocked=JSON.stringify(unlocked);localStorage.skyFlyerBest=best}catch(e){}}
+function garage(){ $('coins').textContent=coins;$('best').textContent=best;$('planes').innerHTML='';fleet.forEach((p,i)=>{let own=unlocked.includes(i),el=document.createElement('div');el.className='plane'+(selected===i?' selected':'');el.innerHTML='<div class="icon">'+p.icon+'</div><b>'+p.name+'</b><div class="muted">Snelheid '+p.speed+'</div><button>'+(own?(selected===i?'GEKOZEN':'KIEZEN'):'🪙 '+p.cost)+'</button>';el.querySelector('button').onclick=()=>{if(own){selected=i;garage()}else if(coins>=p.cost){coins-=p.cost;unlocked.push(i);selected=i;save();garage()}else $('status').textContent='Je hebt nog '+(p.cost-coins)+' munten nodig voor '+p.name+'.'};$('planes').appendChild(el)});}
+function reset(){score=0;frame=0;planeX=320;obstacles=[];money=[];running=true;$('status').textContent='Vlucht bezig! Verzamel munten en ontwijk de stormen.';$('garage').classList.add('hidden')}
+function spawn(){let x=35+Math.random()*570;obstacles.push({x,y:-60,w:55+Math.random()*65,h:35+Math.random()*35});if(Math.random()<.8)money.push({x:35+Math.random()*570,y:-100,r:12})}
+function draw(){ctx.clearRect(0,0,640,760);let g=ctx.createLinearGradient(0,0,0,760);g.addColorStop(0,'#69c8ed');g.addColorStop(1,'#e0f8ff');ctx.fillStyle=g;ctx.fillRect(0,0,640,760);ctx.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<9;i++){let x=(i*97+Math.sin(frame/45+i)*24)%640,y=(i*137+frame*1.7)%850-70;ctx.beginPath();ctx.arc(x,y,25,0,7);ctx.arc(x+25,y-8,32,0,7);ctx.arc(x+53,y,23,0,7);ctx.fill()}
+obstacles.forEach(o=>{ctx.fillStyle='#65758d';ctx.beginPath();ctx.ellipse(o.x,o.y,o.w/2,o.h/2,0,0,7);ctx.fill();ctx.fillStyle='#a8b7c8';ctx.beginPath();ctx.ellipse(o.x-8,o.y-8,o.w/4,o.h/5,0,0,7);ctx.fill()});
+money.forEach(m=>{ctx.fillStyle='#ffcb32';ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,7);ctx.fill();ctx.strokeStyle='#fff2a1';ctx.lineWidth=4;ctx.stroke()});
+ctx.save();ctx.translate(planeX,650);ctx.font='52px serif';ctx.textAlign='center';ctx.fillText(fleet[selected].icon,0,15);ctx.restore();ctx.fillStyle='#09203b';ctx.font='bold 24px system-ui';ctx.fillText('Afstand: '+score,18,38);ctx.fillText('🪙 '+coins,500,38)}
+function end(){running=false;best=Math.max(best,score);save();$('status').textContent='Vlucht voorbij! Je haalde '+score+' punten. Munten verzameld: '+Math.floor(score/10)+'.';$('garage').classList.remove('hidden');$('start').textContent='OPNIEUW VLIEGEN';garage();window.parent.postMessage({type:'florian-game-score',score:score},'*')}
+function loop(){if(!running){draw();return}frame++;if(frame%Math.max(28,75-Math.floor(score/8))===0)spawn();let p=fleet[selected];if(keys.left||keys.a)planeX-=5*p.handling;if(keys.right||keys.d)planeX+=5*p.handling;planeX=Math.max(28,Math.min(612,planeX));obstacles.forEach(o=>o.y+=3.2+p.speed*.18);money.forEach(m=>m.y+=4);for(let o of obstacles){if(Math.abs(o.x-planeX)<o.w/2+20&&Math.abs(o.y-650)<o.h/2+20){end();break}}if(running){money=money.filter(m=>{if(Math.abs(m.x-planeX)<28&&Math.abs(m.y-650)<30){coins+=2;score+=1;save();return false}return m.y<800});obstacles=obstacles.filter(o=>o.y<820);score+=1;if(frame%6===0)$('status').textContent='Afstand: '+score+' punten · Blijf uit de stormen!';draw();requestAnimationFrame(loop)}}
+$('start').onclick=()=>{reset();requestAnimationFrame(loop)};document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.key.toLowerCase()==='arrowleft'?'left':e.key.toLowerCase()==='arrowright'?'right':e.key.toLowerCase()]=true});document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()==='arrowleft'?'left':e.key.toLowerCase()==='arrowright'?'right':e.key.toLowerCase()]=false});[['left','left'],['right','right']].forEach(([id,k])=>{let b=$(id);b.onpointerdown=e=>{e.preventDefault();keys[k]=true};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=false});garage();draw();
+</script></main></body></html>

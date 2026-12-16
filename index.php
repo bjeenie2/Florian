@@ -105,7 +105,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   q('DELETE FROM links WHERE hash=?',[$h]);$db->exec('COMMIT');}catch(Throwable $x){$db->exec('ROLLBACK');throw $x;}go('?page=login&done=1');
  }elseif($a==='save_score'&&$u){
   $slug=(string)($_POST['slug']??'');$score=filter_var($_POST['score']??null,FILTER_VALIDATE_INT);
-  if(!preg_match('/^(neon-racer|ninja-dash|bubbel-chaos|pixel-quest|sky-island|lava-run|star-arena)$/D',$slug)||$score===false||$score<0||$score>1000000)fail('Ongeldige score.');
+  if(!preg_match('/^(neon-racer|ninja-dash|bubbel-chaos|pixel-quest|sky-island|lava-run|star-arena|sky-flyers)$/D',$slug)||$score===false||$score<0||$score>1000000)fail('Ongeldige score.');
   q('INSERT INTO game_scores(uid,slug,score,played_at) VALUES(?,?,?,?)',[$u['id'],$slug,$score,time()]);
   $today=gmdate('Y-m-d');$st=row('SELECT * FROM player_streaks WHERE uid=?',[$u['id']]);
   if(!$st)q('INSERT INTO player_streaks(uid,current_streak,best_streak,last_play_date) VALUES(?,1,1,?)',[$u['id'],$today]);

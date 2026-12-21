@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dierenfeest! — Florian Games</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(145deg,#ffe4f1,#e5e8ff 55%,#d9f8ef);font-family:system-ui,sans-serif;color:#38294d;text-align:center;padding:18px}
+main{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.pill{background:#fff9;padding:9px 15px;border-radius:20px;font-weight:800;box-shadow:0 3px 12px #8b70a522}
+h1{font-size:clamp(34px,7vw,54px);margin:14px 0 2px;color:#7644a5}.sub{margin:0 0 16px;color:#655575}
+.card{background:#ffffffd9;border:2px solid white;border-radius:26px;padding:22px;box-shadow:0 12px 35px #7655a522}
+.animal{font-size:100px;line-height:1.25;filter:drop-shadow(0 5px 4px #5544aa22)}.speech{font-size:21px;font-weight:750;margin:4px 0 18px}.snacks{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+button{border:2px solid #fff;background:#f4eaff;border-radius:18px;padding:15px 7px;font:inherit;font-weight:800;color:#49305f;cursor:pointer;box-shadow:0 5px 0 #d9c6ed;transition:transform .12s,background .12s}button:active{transform:translateY(3px);box-shadow:0 2px 0 #d9c6ed}button .emoji{display:block;font-size:38px;margin-bottom:4px}
+#feedback{font-weight:800;min-height:32px;margin:17px 0 0;font-size:19px}.good{color:#16845c}.bad{color:#c04c78}.start{background:#8c58c6;color:white;box-shadow:0 5px 0 #68409a;padding:14px 26px;margin-top:12px}
+.how{font-size:14px;color:#746783;margin:16px 0 0}.hidden{display:none!important}
+@media(max-width:480px){body{padding:10px}.card{padding:16px}.snacks{gap:7px}button{padding:12px 3px;font-size:14px}button .emoji{font-size:32px}.animal{font-size:84px}}
+</style></head>
+<body><main>
+<div class="top"><div class="pill">⭐ Score: <span id="score">0</span></div><div class="pill">⏱️ Tijd: <span id="time">60</span>s</div><div class="pill">🔥 Reeks: <span id="streak">0</span></div></div>
+<h1>🐾 Dierenfeest!</h1><p class="sub">Welkom in het gezelligste dieren-café!</p>
+<section class="card">
+<div id="play">
+<div class="animal" id="animal">🐰</div>
+<div class="speech" id="speech">Hoi! Ik heb zin in een wortel.</div>
+<div class="snacks">
+<button data-food="wortel"><span class="emoji">🥕</span>Wortel</button>
+<button data-food="aardbei"><span class="emoji">🍓</span>Aardbei</button>
+<button data-food=" koekje"><span class="emoji">🍪</span>Koekje</button>
+</div><div id="feedback" aria-live="polite"></div>
+</div>
+<div id="intro"><h2>Maak de dieren blij! 💖</h2><p>Elk diertje bestelt iets lekkers. Kies het juiste hapje en verdien sterren. Hoeveel klanten help jij in één minuut?</p><button class="start" id="start">Start het feestje! 🎉</button></div>
+<div id="end" class="hidden"><h2>Wat een geweldig feestje! ✨</h2><p id="result"></p><button class="start" id="again">Nog een rondje! 🔄</button></div>
+</section><p class="how">Tip: je kunt gewoon op de hapjes tikken. Veel plezier! 🌈</p>
+</main>
+<script>
+const animals=[{emoji:'🐰',name:'Konijntje',food:'wortel',snack:'een wortel',line:'Ik lust heel graag een wortel!'},{emoji:'🦊',name:'Vosje',food:'aardbei',snack:'een aardbei',line:'Mag ik een sappige aardbei?'},{emoji:'🐻',name:'Beertje',food:'koekje',snack:'een koekje',line:'Ik heb trek in een koekje!'},{emoji:'🐼',name:'Panda',food:'aardbei',snack:'een aardbei',line:'Een aardbei zou heerlijk zijn!'},{emoji:'🐹',name:'Hamstertje',food:'wortel',snack:'een wortel',line:'Heb je een lekkere wortel?'},{emoji:'🐱',name:'Katje',food:'koekje',snack:'een koekje',line:'Ik kies vandaag een koekje!'}];
+let score=0,streak=0,time=60,timer=null,current=null,playing=false;
+const $=id=>document.getElementById(id);
+function next(){current=animals[Math.floor(Math.random()*animals.length)];$('animal').textContent=current.emoji;$('speech').textContent=current.line;$('feedback').textContent='';$('feedback').className='';}
+function update(){$('score').textContent=score;$('streak').textContent=streak;$('time').textContent=time;}
+function finish(){playing=false;clearInterval(timer);$('play').classList.add('hidden');$('end').classList.remove('hidden');$('result').textContent='Je hielp de dieren en verdiende '+score+' sterren! Super gedaan! 🌟';try{parent.postMessage({type:'florian-game-score',score:score},'*')}catch(e){}}
+function start(){score=0;streak=0;time=60;playing=true;update();$('intro').classList.add('hidden');$('end').classList.add('hidden');$('play').classList.remove('hidden');next();clearInterval(timer);timer=setInterval(()=>{time--;update();if(time<=0)finish()},1000);}
+document.querySelectorAll('[data-food]').forEach(b=>b.addEventListener('click',()=>{if(!playing)return;const chosen=b.dataset.food.trim();if(chosen===current.food){streak++;score+=10+Math.min(streak,5)*2;$('feedback').textContent='Goed gedaan! '+current.name+' is superblij! 💖';$('feedback').className='good';}else{streak=0;$('feedback').textContent='Bijna! '+current.name+' wou '+current.snack+'. Probeer de volgende! 🌼';$('feedback').className='bad';}update();setTimeout(()=>{if(playing)next()},650)}));
+$('start').addEventListener('click',start);$('again').addEventListener('click',start);
+</script></body></html>

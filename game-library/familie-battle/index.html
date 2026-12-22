@@ -11,9 +11,9 @@
 const questions=[
 {q:"Wat is 3/4 van 28?",a:["7","14","21","24"],c:2},
 {q:"Hoeveel is 15% van 200?",a:["15","20","30","45"],c:2},
-{q:"Wat is de verleden tijd van ‘lopen’ in de zin: Ik … naar school?",a:["loopte","liep","gelopen","loopt"],c:1},
-{q:"Welk woord is een bijvoeglijk naamwoord in: De vrolijke kinderen spelen buiten?",a:["kinderen","spelen","buiten","vrolijke"],c:3},
-{q:"Hoe heet het proces waarbij planten met zonlicht voedsel maken?",a:["Verdamping","Fotosynthese","Verbranding","Bevriezing"],c:1}
+{q:"Een rechthoek is 8 cm lang en 5 cm breed. Wat is de oppervlakte?",a:["13 cm²","26 cm²","40 cm²","80 cm²"],c:2},
+{q:"Hoe heet het proces waarbij planten met zonlicht voedsel maken?",a:["Verdamping","Fotosynthese","Verbranding","Bevriezing"],c:1},
+{q:"Welke deeltjes in het bloed vervoeren zuurstof door je lichaam?",a:["Witte bloedcellen","Bloedplaatjes","Rode bloedcellen","Zenuwcellen"],c:2}
 ];
 const fields=document.getElementById('nameFields');for(let i=0;i<6;i++){const w=document.createElement('label');w.textContent='Speler '+(i+1);const inp=document.createElement('input');inp.placeholder='Naam';inp.maxLength=18;w.append(inp);fields.append(w)}
 let players=[],active=0,started=0,tick=null,locked=false,hasStarted=false;const $=id=>document.getElementById(id);

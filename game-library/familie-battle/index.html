@@ -31,4 +31,17 @@ $('startTimer').onclick=()=>{if(locked)return;hasStarted=true;started=performanc
 function norm(s){return s.toLocaleLowerCase('nl-BE').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')}
 $('speak').onclick=()=>{if(!hasStarted||locked)return;const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$('feedback').textContent='Spraakherkenning werkt niet in deze browser. Probeer Chrome of Edge.';return}const recognition=new SR();recognition.lang='nl-BE';recognition.interimResults=false;recognition.maxAlternatives=1;$('feedback').textContent='Alleen '+players[Number($('voicePlayer').value)].name+' is aan de beurt. Spreek A, B, C of D, of zeg het antwoord.';recognition.onresult=e=>{const said=norm(e.results[0][0].transcript);const q=questions[used[round]];const idx=q.a.findIndex((a,i)=>said===norm(a)||said===norm(String.fromCharCode(65+i)));if(idx>=0)award(Number($('voicePlayer').value),idx===q.c);else $('feedback').textContent='Ik verstond het antwoord niet. Probeer opnieuw of kies A, B, C of D.'};recognition.onerror=()=>{$('feedback').textContent='Ik kon je niet goed horen. Probeer opnieuw.'};recognition.start()};
 $('start').onclick=()=>{players=[...fields.querySelectorAll('input')].map(x=>x.value.trim()).filter(Boolean).map(name=>({name,score:0}));if(players.length<2){alert('Vul minstens 2 spelersnamen in.');return}used=[...Array(questions.length).keys()].sort(()=>Math.random()-.5);round=0;$('setup').classList.add('hidden');$('play').classList.remove('hidden');$('next').onclick=()=>{round++;startRound()};render();startRound()};
+
+document.addEventListener('keydown',e=>{
+ if(!hasStarted||locked||$('play').classList.contains('hidden'))return;
+ if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
+ const map={'1':0,'2':1,'3':2,'4':3,'a':0,'b':1,'c':2,'d':3};
+ const k=e.key.toLowerCase();
+ if(Object.prototype.hasOwnProperty.call(map,k)){
+  e.preventDefault();
+  const buttons=$('choices').querySelectorAll('button');
+  if(buttons[map[k]]&&!buttons[map[k]].disabled)buttons[map[k]].click();
+ }
+});
+
 </script></body></html>

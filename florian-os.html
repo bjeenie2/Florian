@@ -100,10 +100,10 @@ main{max-width:1000px;margin:auto;padding:28px 18px 70px}.intro{background:linea
 </style>
 <div class="helper-panel" id="programHelper" aria-live="polite">
   <h3>🤖 Hallo! Ik ben je FLORIAN OS-hulpje.</h3>
-  <p>Vraag me om code te schrijven of help je met een fout. Ik open ChatGPT met je vraag en de projectcontext.</p>
+  <p>Vraag me om code te schrijven of help je met een fout. Je vraag en de projectcontext worden meteen naar ChatGPT doorgestuurd, zodat je ze niet opnieuw hoeft te typen.</p>
   <textarea id="helperQuestion" placeholder="Bijvoorbeeld: schrijf de code voor het OLED-scherm..."></textarea>
   <div class="helper-actions">
-    <button class="helper-send" id="helperSend">Vraag aan ChatGPT ↗</button>
+    <button class="helper-send" id="helperSend">Stuur mijn vraag naar ChatGPT ↗</button>
     <button class="helper-close" id="helperClose">Sluiten</button>
   </div>
 </div>
@@ -123,7 +123,8 @@ main{max-width:1000px;margin:auto;padding:28px 18px 70px}.intro{background:linea
    const q=question.value.trim();
    if(!q){question.focus();return;}
    const prompt='Help mij met mijn FLORIAN OS Smart Command Center, een ESP32-project met OLED-scherm, PIR-bewegingssensor, RGB-leds, 4x4-toetsenbord, buzzer en SG90-servo. Schrijf veilige, duidelijke code en leg stap voor stap uit hoe ik die test. Mijn vraag: '+q;
-   window.open('https://chatgpt.com/?q='+encodeURIComponent(prompt),'_blank','noopener');
+   // Gebruik de vraag als ChatGPT-query, zodat de bezoeker ze niet opnieuw hoeft te typen.
+   window.location.href='https://chatgpt.com/?q='+encodeURIComponent(prompt);
  });
 })();
 </script>

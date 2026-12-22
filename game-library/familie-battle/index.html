@@ -10,25 +10,10 @@
 </main><script>
 const questions=[
 {q:"Wat is 3/4 van 28?",a:["7","14","21","24"],c:2},
-{q:"Hoeveel is 2,5 × 0,4?",a:["0,1","1","10","0,01"],c:1},
+{q:"Hoeveel is 15% van 200?",a:["15","20","30","45"],c:2},
 {q:"Wat is de verleden tijd van ‘lopen’ in de zin: Ik … naar school?",a:["loopte","liep","gelopen","loopt"],c:1},
-{q:"Welk woord is een bijvoeglijk naamwoord in: De vrolijke kinderen spelen buiten?",a:["kinderen","spelen","buiten","vrolijke"],c:3},
 {q:"Welke rivier stroomt door Antwerpen?",a:["Maas","Schelde","IJzer","Leie"],c:1},
-{q:"In welk werelddeel ligt Egypte?",a:["Europa","Azië","Afrika","Zuid-Amerika"],c:2},
-{q:"Hoe heet het proces waarbij planten met zonlicht voedsel maken?",a:["Verdamping","Fotosynthese","Verbranding","Bevriezing"],c:1},
-{q:"Welke planeet staat het dichtst bij de zon?",a:["Venus","Aarde","Mars","Mercurius"],c:3},
-{q:"Hoeveel graden is een rechte hoek?",a:["45°","90°","180°","360°"],c:1},
-{q:"Wat is de omtrek van een rechthoek van 8 cm lang en 3 cm breed?",a:["11 cm","22 cm","24 cm","48 cm"],c:1},
-{q:"Welke breuk is gelijk aan 0,25?",a:["1/2","1/3","1/4","3/4"],c:2},
-{q:"Wat is het onderwerp in de zin: Morgen fietst Noor naar de bib?",a:["Morgen","fietst","Noor","naar de bib"],c:2},
-{q:"Wat betekent ‘de kat uit de boom kijken’?",a:["Een kat zoeken","Eerst afwachten","Heel snel lopen","Iets vergeten"],c:1},
-{q:"Welke energiebron is hernieuwbaar?",a:["Steenkool","Aardolie","Windenergie","Aardgas"],c:2},
-{q:"Hoeveel milliliter is 1,75 liter?",a:["175 ml","750 ml","1.075 ml","1.750 ml"],c:3},
-{q:"Wat is 15% van 200?",a:["15","20","30","45"],c:2},
-{q:"Welke gebeurtenis begon in 1830 in België?",a:["De Eerste Wereldoorlog","De Belgische Revolutie","De Industriële Revolutie","De Guldensporenslag"],c:1},
-{q:"Welke windstreek ligt tegenover het westen?",a:["Noorden","Zuiden","Oosten","Noordwesten"],c:2},
-{q:"Wat is het meervoud van ‘museum’?",a:["musea","museumsen","museumen","museums"],c:0},
-{q:"Een trein vertrekt om 14.35 uur en rijdt 1 uur en 48 minuten. Hoe laat komt hij aan?",a:["15.23 uur","16.13 uur","16.23 uur","15.83 uur"],c:1}
+{q:"Hoe heet het proces waarbij planten met zonlicht voedsel maken?",a:["Verdamping","Fotosynthese","Verbranding","Bevriezing"],c:1}
 ];
 const fields=document.getElementById('nameFields');for(let i=0;i<6;i++){const w=document.createElement('label');w.textContent='Speler '+(i+1);const inp=document.createElement('input');inp.placeholder='Naam';inp.maxLength=18;w.append(inp);fields.append(w)}
 let players=[],round=0,started=0,tick=null,used=[],locked=false,hasStarted=false;const $=id=>document.getElementById(id);

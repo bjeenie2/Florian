@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Familie Battle</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 80% 0%,#403064,transparent 55%),#101225;color:#f5f6ff;font:16px/1.5 system-ui,sans-serif;padding:24px}
+main{max-width:850px;margin:auto}.tag{color:#51e6ff;font-weight:800;letter-spacing:.14em;font-size:12px}h1{font-size:clamp(38px,7vw,64px);line-height:1.05;letter-spacing:-.05em;margin:12px 0}p{color:#b8bdd4}.panel{background:#191c35;border:1px solid #ffffff24;border-radius:16px;padding:22px;margin:16px 0}
+input{width:100%;padding:12px;border:1px solid #555b80;background:#101225;color:white;border-radius:8px;font:inherit;margin:5px 0 12px}
+button{border:0;border-radius:9px;padding:12px 17px;background:#51e6ff;color:#101225;font:inherit;font-weight:800;cursor:pointer;margin:5px}button.alt{background:#343957;color:white}button:disabled{opacity:.4;cursor:not-allowed}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.player{background:#222642;padding:12px;border-radius:10px}.player strong{display:block}.score{font-size:26px;font-weight:900;color:#51e6ff}
+.question{font-size:clamp(24px,4vw,36px);font-weight:850;margin:12px 0}.clock{font-size:42px;font-weight:900;font-variant-numeric:tabular-nums}.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+.small{font-size:13px;color:#a9afca}.hidden{display:none}
+</style></head><body><main>
+<div class="tag">FLORIAN GAMES · FAMILIESPEL</div><h1>⚡ Familie Battle</h1><p>Wie is het snelst? Geef het juiste antwoord en pak de meeste punten!</p>
+<section class="panel" id="setup"><h2>Wie speelt er mee?</h2><p>Vul de namen in (2 tot 6 spelers).</p><div class="players" id="nameFields"></div><button id="start">Start de battle →</button></section>
+<section class="panel hidden" id="play"><div class="tag" id="round">RONDE 1</div><div class="question" id="question"></div><div class="clock" id="clock">0,0 s</div><p class="small">De spelleider start de tijd. Klik op de speler die als eerste juist antwoordt.</p><div class="answers" id="answerButtons"></div><p id="feedback" aria-live="polite"></p><button class="alt" id="next" disabled>Volgende vraag →</button></section>
+<section class="panel"><h2>🏆 Scorebord</h2><div class="players" id="scores"><p>Start een spel om te beginnen.</p></div></section>
+</main><script>
+const questions=[
+["Hoeveel poten hebben 3 katten samen?","12"],
+["Wat is 9 × 7?","63"],
+["Welke planeet noemen we de rode planeet?","Mars"],
+["Hoeveel minuten zitten er in 2 uur?","120"],
+["Wat is de hoofdstad van België?","Brussel"],
+["Hoeveel zijden heeft een zeshoek?","6"],
+["Welk dier is het grootste landdier?","Olifant"],
+["Wat is 100 gedeeld door 4?","25"],
+["Hoeveel dagen heeft een schrikkeljaar?","366"],
+["Welke kleur krijg je door blauw en geel te mengen?","Groen"]
+];
+const fields=document.getElementById('nameFields');
+for(let i=0;i<6;i++){const wrap=document.createElement('label');wrap.textContent='Speler '+(i+1);const input=document.createElement('input');input.placeholder='Naam';input.maxLength=18;input.id='p'+i;if(i<2)input.required=true;wrap.append(input);fields.append(wrap)}
+let players=[],round=0,started=0,tick=null,used=[],locked=false;
+const $=id=>document.getElementById(id);
+function render(){ $('scores').innerHTML='';players.forEach(p=>{const d=document.createElement('div');d.className='player';const n=document.createElement('strong');n.textContent=p.name;const s=document.createElement('div');s.className='score';s.textContent=p.score+' punten';d.append(n,s);$('scores').append(d)})}
+function stop(){if(tick)clearInterval(tick);tick=null}
+function startRound(){if(round>=5){finish();return}locked=false;$('next').disabled=true;$('feedback').textContent='';const q=questions[used[round]];$('round').textContent='RONDE '+(round+1)+' / 5';$('question').textContent=q[0];$('answerButtons').innerHTML='';players.forEach((p,i)=>{const b=document.createElement('button');b.textContent=p.name;b.onclick=()=>award(i);$('answerButtons').append(b)});started=performance.now();stop();tick=setInterval(()=>$('clock').textContent=((performance.now()-started)/1000).toFixed(1).replace('.',',')+' s',100);$('clock').textContent='0,0 s'}
+function award(i){if(locked)return;locked=true;stop();const seconds=(performance.now()-started)/1000;const points=Math.max(1,10-Math.floor(seconds/5));players[i].score+=points;render();$('feedback').textContent=players[i].name+' krijgt '+points+' punten! ('+seconds.toFixed(1)+' seconden)';$('answerButtons').querySelectorAll('button').forEach(b=>b.disabled=true);$('next').disabled=false}
+function finish(){stop();$('round').textContent='EINDSTAND';$('question').textContent='🎉 De Familie Battle is afgelopen!';$('clock').textContent='';$('answerButtons').innerHTML='';$('feedback').textContent=[...players].sort((a,b)=>b.score-a.score)[0].name+' wint!';$('next').textContent='Opnieuw spelen';$('next').disabled=false;$('next').onclick=()=>location.reload()}
+$('start').onclick=()=>{players=[...fields.querySelectorAll('input')].map(x=>x.value.trim()).filter(Boolean).map(name=>({name,score:0}));if(players.length<2){alert('Vul minstens 2 spelersnamen in.');return}used=[...Array(questions.length).keys()].sort(()=>Math.random()-.5);round=0;$('setup').classList.add('hidden');$('play').classList.remove('hidden');$('next').onclick=()=>{round++;startRound()};render();startRound()};
+</script></body></html>

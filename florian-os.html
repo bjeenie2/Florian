@@ -88,4 +88,44 @@ main{max-width:1000px;margin:auto;padding:28px 18px 70px}.intro{background:linea
 <p class="muted">Vergelijk prijzen en verzendkosten en laat een ouder meehelpen bij het bestellen. Dit is een bouwplan; de exacte aansluitingen en code werken we uit op basis van de onderdelen die je uiteindelijk koopt.</p>
 </main>
 <footer>FLORIAN OS · Think. Build. Control. ⚡</footer>
+
+<style>
+/* FLORIAN OS programmeer-hulpje */
+.helper-launch{position:fixed;right:20px;bottom:20px;z-index:50;display:flex;align-items:center;gap:10px;border:1px solid #536ba0;border-radius:999px;background:linear-gradient(135deg,#203b68,#38265f);color:#fff;padding:9px 16px 9px 9px;font:700 14px system-ui;cursor:pointer;box-shadow:0 8px 30px #0008}
+.helper-avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#d9f2ff;color:#15233d;font-size:25px;border:2px solid #8bd5ff}
+.helper-panel{position:fixed;right:20px;bottom:82px;z-index:51;width:min(350px,calc(100vw - 32px));padding:18px;border:1px solid #526b9a;border-radius:18px;background:#121a30;box-shadow:0 12px 40px #0009;display:none}
+.helper-panel.open{display:block}.helper-panel h3{margin:0 0 5px;color:#c5d9ff}.helper-panel p{margin:0 0 12px;color:#aab8d2;font-size:14px}
+.helper-panel textarea{width:100%;min-height:90px;resize:vertical;border:1px solid #405477;border-radius:10px;background:#080d19;color:#edf3ff;padding:11px;font:14px system-ui}
+.helper-actions{display:flex;gap:8px;margin-top:10px}.helper-actions button{border:0;border-radius:9px;padding:10px 12px;font-weight:700;cursor:pointer}.helper-send{background:#75c5ff;color:#071426}.helper-close{background:#293650;color:#edf3ff}
+</style>
+<div class="helper-panel" id="programHelper" aria-live="polite">
+  <h3>🤖 Hallo! Ik ben je FLORIAN OS-hulpje.</h3>
+  <p>Vraag me om code te schrijven of help je met een fout. Ik open ChatGPT met je vraag en de projectcontext.</p>
+  <textarea id="helperQuestion" placeholder="Bijvoorbeeld: schrijf de code voor het OLED-scherm..."></textarea>
+  <div class="helper-actions">
+    <button class="helper-send" id="helperSend">Vraag aan ChatGPT ↗</button>
+    <button class="helper-close" id="helperClose">Sluiten</button>
+  </div>
+</div>
+<button class="helper-launch" id="helperLaunch" type="button" aria-expanded="false" aria-controls="programHelper">
+  <span class="helper-avatar" aria-hidden="true">🤖</span>
+  Vraag mijn programmeerhulpje
+</button>
+<script>
+(function(){
+ const panel=document.getElementById('programHelper');
+ const launch=document.getElementById('helperLaunch');
+ const question=document.getElementById('helperQuestion');
+ function toggle(open){panel.classList.toggle('open',open);launch.setAttribute('aria-expanded',String(open));if(open)question.focus();}
+ launch.addEventListener('click',()=>toggle(!panel.classList.contains('open')));
+ document.getElementById('helperClose').addEventListener('click',()=>toggle(false));
+ document.getElementById('helperSend').addEventListener('click',()=>{
+   const q=question.value.trim();
+   if(!q){question.focus();return;}
+   const prompt='Help mij met mijn FLORIAN OS Smart Command Center, een ESP32-project met OLED-scherm, PIR-bewegingssensor, RGB-leds, 4x4-toetsenbord, buzzer en SG90-servo. Schrijf veilige, duidelijke code en leg stap voor stap uit hoe ik die test. Mijn vraag: '+q;
+   window.open('https://chatgpt.com/?q='+encodeURIComponent(prompt),'_blank','noopener');
+ });
+})();
+</script>
+
 </body></html>

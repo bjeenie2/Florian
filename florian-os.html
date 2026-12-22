@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FLORIAN OS — Smart Command Center</title>
+<style>
+:root{color-scheme:dark;--bg:#090d1b;--panel:#121a30;--line:#273653;--text:#edf3ff;--muted:#aab8d2;--blue:#63b7ff;--purple:#a78bfa;--green:#73e0b0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0%,#202653 0,transparent 42%),var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:64px 22px 48px;text-align:center;border-bottom:1px solid var(--line)}.eyebrow{letter-spacing:.2em;color:var(--blue);font-size:.78rem;font-weight:800}h1{font-size:clamp(2.4rem,8vw,5rem);line-height:1.05;margin:14px 0;background:linear-gradient(90deg,#7dd3fc,#c4b5fd);background-clip:text;color:transparent}header p{max-width:680px;margin:0 auto;color:var(--muted);font-size:1.1rem}.tag{display:inline-block;border:1px solid #48618a;border-radius:999px;padding:5px 12px;margin:18px 5px 0;color:#dce8ff;font-size:.85rem}
+main{max-width:1000px;margin:auto;padding:28px 18px 70px}.intro{background:linear-gradient(135deg,#172442,#211c3e);border:1px solid #3b4774;border-radius:20px;padding:22px;margin-bottom:24px}.intro strong{color:#b9dcff}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}.card h3{margin:0 0 7px;color:#c5d9ff}.price{color:var(--green);font-weight:750}.muted{color:var(--muted)}h2{font-size:1.65rem;margin:38px 0 14px}ol{padding-left:23px}.steps li{padding:0 0 17px 7px}.steps strong{color:#b9dcff}.note{border-left:4px solid var(--blue);padding:12px 15px;background:#111d33;border-radius:0 10px 10px 0;margin:18px 0}.warn{border-left-color:#f5bd61}.code{background:#080d19;border:1px solid var(--line);border-radius:12px;padding:16px;font-family:ui-monospace,monospace;white-space:pre-wrap;color:#b9dcff}.checklist label{display:block;padding:7px 0}.checklist input{accent-color:#70baff;width:17px;height:17px;vertical-align:middle;margin-right:9px}a{color:#8acbff}footer{text-align:center;border-top:1px solid var(--line);padding:28px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+<div class="eyebrow">DIY ELECTRONICA PROJECT</div>
+<h1>FLORIAN OS</h1>
+<p>Jouw eigen Smart Command Center: een mini-controlepaneel met scherm, gekleurde lichtjes, bewegingsdetectie en een geheim codeslot.</p>
+<span class="tag">Think. Build. Control.</span><span class="tag">Gemiddeld niveau</span><span class="tag">Laagspanning via USB</span>
+</header>
+<main>
+<section class="intro"><strong>Het plan</strong><p>We bouwen stap voor stap een compact controlepaneel. Eerst testen we elk onderdeel los op een breadboard. Pas wanneer alles werkt, bouwen we het in de behuizing. Vraag een ouder of andere volwassene om mee te kijken bij het aansluiten, programmeren en bewerken van de behuizing.</p></section>
+<h2>🛒 Wat heb je nodig?</h2>
+<div class="grid">
+<div class="card"><h3>ESP32 ontwikkelbord</h3><p>Het brein van het project.</p><span class="price">± €7–10</span></div>
+<div class="card"><h3>OLED I²C-scherm</h3><p>Toont FLORIAN OS en de status.</p><span class="price">± €4–7</span></div>
+<div class="card"><h3>Breadboard + jumperdraden</h3><p>Om onderdelen zonder solderen te verbinden.</p><span class="price">± €7–10</span></div>
+<div class="card"><h3>PIR-bewegingssensor</h3><p>Detecteert beweging in de buurt.</p><span class="price">± €2–4</span></div>
+<div class="card"><h3>RGB-led(s) + weerstanden</h3><p>Voor blauwe, paarse en rode lichteffecten.</p><span class="price">± €3–5</span></div>
+<div class="card"><h3>4×4-matrix-toetsenbord</h3><p>Om een geheime pincode in te voeren.</p><span class="price">± €3–6</span></div>
+<div class="card"><h3>SG90-servomotor</h3><p>Beweegt een klein schuifje als codeslot.</p><span class="price">± €3–5</span></div>
+<div class="card"><h3>Actieve zoemer</h3><p>Geeft een geluidssignaal bij alarm.</p><span class="price">± €1–3</span></div>
+<div class="card"><h3>Kunststof projectbehuizing</h3><p>Een doosje om alles netjes in te bouwen.</p><span class="price">± €5–10</span></div>
+<div class="card"><h3>USB-kabel + geschikte voeding</h3><p>Voeding voor de ESP32. Gebruik een degelijke USB-adapter.</p><span class="price">± €0–8</span></div>
+</div>
+<p class="muted">Richtprijzen, geen actuele winkeloffertes. Reken grofweg op €40–60, afhankelijk van verzendkosten, voeding en de gekozen behuizing. Controleer vóór aankoop of het ESP32-bord, scherm en toetsenbord compatibel zijn.</p>
+<h2>🔧 Stappenplan</h2>
+<ol class="steps">
+<li><strong>Leg alles klaar en controleer de onderdelen.</strong><br>Bekijk de opschriften op het ESP32-bord, scherm en sensoren. Zoek de juiste pinout van jouw exacte modules op. ESP32-borden kunnen onderling verschillen.</li>
+<li><strong>Installeer Arduino IDE.</strong><br>Installeer Arduino IDE op de computer en voeg de ESP32-bordondersteuning toe volgens de officiële instructies. Sluit het bord met een geschikte USB-datakabel aan. Test eerst een eenvoudig knipperprogramma op een led.</li>
+<li><strong>Sluit het OLED-scherm aan.</strong><br>Bij een veelgebruikt ESP32-bord kan de I²C-aansluiting bijvoorbeeld SDA op GPIO 21 en SCL op GPIO 22 gebruiken. Controleer dit voor jouw bord. Gebruik alleen de voedingsspanning die jouw schermmodule ondersteunt; 3,3V is een veilige start als de module dat ondersteunt.</li>
+<li><strong>Maak het startscherm.</strong><br>Programmeer de tekst <em>FLORIAN OS — SYSTEM ONLINE</em> en een eenvoudig menu. Test of tekst goed leesbaar is.</li>
+<li><strong>Voeg de RGB-leds toe.</strong><br>Sluit leds aan met de juiste stroombegrenzende weerstanden. Programmeer blauw bij het opstarten, paars in stand-by en rood bij alarm. Gebruik geen led rechtstreeks zonder weerstand.</li>
+<li><strong>Sluit de bewegingssensor en zoemer aan.</strong><br>Controleer de voedingsspanning en uitgang van de PIR-module. Laat het scherm 'MOTION DETECTED' tonen. Laat de zoemer alleen afgaan wanneer de alarmmodus aanstaat.</li>
+<li><strong>Voeg het toetsenbord toe.</strong><br>Lees de ingedrukte toetsen uit en maak een pincode. Toon 'ACCESS GRANTED' bij de juiste code en 'ACCESS DENIED' bij een verkeerde code. Gebruik voor het echte project geen gemakkelijk te raden standaardcode.</li>
+<li><strong>Test het servoslot apart.</strong><br>Laat de SG90 een klein schuifje bewegen. Voed de servo met een geschikte, gereguleerde 5V-voeding die voldoende stroom kan leveren; voed hem niet zomaar vanaf een ESP32-pin. Verbind de GND van de servo-voeding met de GND van de ESP32. Laat een volwassene de bedrading controleren.</li>
+<li><strong>Maak de behuizing klaar.</strong><br>Meet eerst alles op en teken waar het scherm, toetsenbord, leds en sensor moeten komen. Laat een volwassene boren of snijden. Monteer onderdelen stevig en zorg dat er geen blanke draadjes elkaar raken.</li>
+<li><strong>Werk af en test alles.</strong><br>Test eerst met de behuizing open. Controleer scherm, knoppen, sensor, alarm en slot. Sluit de behuizing pas wanneer alles betrouwbaar werkt en er geen losse of blootliggende verbindingen zijn.</li>
+</ol>
+<h2>🖥️ Zo kan het startscherm eruitzien</h2>
+<div class="code">========================
+       FLORIAN OS
+========================
+
+     SYSTEM ONLINE
+
+  [1] ALARM
+  [2] STATUS
+  [3] SETTINGS
+
+  ACCESS: LOCKED</div>
+<h2>☑️ Testlijst</h2>
+<div class="card checklist">
+<label><input type="checkbox"> ESP32 start op via USB</label>
+<label><input type="checkbox"> OLED-scherm toont tekst</label>
+<label><input type="checkbox"> RGB-leds veranderen van kleur</label>
+<label><input type="checkbox"> Bewegingssensor detecteert beweging</label>
+<label><input type="checkbox"> Zoemer werkt in alarmmodus</label>
+<label><input type="checkbox"> Toetsenbord leest de pincode</label>
+<label><input type="checkbox"> Servo beweegt het schuifslot</label>
+<label><input type="checkbox"> Alles zit veilig in de behuizing</label>
+</div>
+<div class="note warn"><strong>Veiligheid eerst:</strong> raak nooit de binnenkant van een stopcontact of 230V-bedrading aan. Gebruik een kant-en-klare, degelijke USB-adapter; bouw zelf geen netspanningsvoeding. Ook bij lage spanning kunnen kortsluiting, hete draden of een verkeerde aansluiting onderdelen beschadigen. Laat een volwassene de aansluitingen en voeding controleren vóór je de stroom aansluit.</div>
+<h2>🧰 Waar kun je onderdelen zoeken?</h2>
+<ul>
+<li><a href="https://sossolutions.be/" target="_blank" rel="noopener">SOS Solutions</a> — ontwikkelborden en sensoren.</li>
+<li><a href="https://otronic.nl/" target="_blank" rel="noopener">OTRONIC</a> — Arduino-onderdelen, kabels en servo's.</li>
+<li><a href="https://www.velleman.eu/" target="_blank" rel="noopener">Velleman</a> — elektronische componenten.</li>
+</ul>
+<p class="muted">Vergelijk prijzen en verzendkosten en laat een ouder meehelpen bij het bestellen. Dit is een bouwplan; de exacte aansluitingen en code werken we uit op basis van de onderdelen die je uiteindelijk koopt.</p>
+</main>
+<footer>FLORIAN OS · Think. Build. Control. ⚡</footer>
+</body></html>
